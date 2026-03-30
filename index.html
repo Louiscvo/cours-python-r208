@@ -1,0 +1,3812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R208 - Apprends Python Interactif</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.24.1/full/pyodide.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #12122a;
+            --bg-card: #1a1a3e;
+            --bg-code: #0d0d1f;
+            --accent: #00d9ff;
+            --accent-green: #00ff88;
+            --accent-purple: #a855f7;
+            --accent-orange: #ff9500;
+            --accent-pink: #ff006e;
+            --accent-yellow: #ffd700;
+            --text-primary: #ffffff;
+            --text-secondary: #8892b0;
+            --border: #2a2a5a;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        /* Loading screen */
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 10, 26, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.25rem;
+            background: var(--bg-secondary);
+            padding: 0.25rem;
+            border-radius: 12px;
+        }
+
+        .nav-tab {
+            padding: 0.6rem 1.25rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-tab.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        .progress-mini {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar-mini {
+            width: 120px;
+            height: 6px;
+            background: var(--bg-card);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill-mini {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-green));
+            transition: width 0.3s;
+        }
+
+        /* Main Layout */
+        .app-container {
+            display: none;
+            padding-top: 70px;
+            min-height: 100vh;
+        }
+
+        .app-container.active {
+            display: block;
+        }
+
+        /* ============ MODE APPRENTISSAGE ============ */
+        .learn-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .lesson-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lesson-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-purple));
+        }
+
+        .lesson-progress {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .lesson-step {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .lesson-step.completed {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .lesson-step.current {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        .lesson-line {
+            flex: 1;
+            height: 2px;
+            background: var(--border);
+        }
+
+        .lesson-line.completed {
+            background: var(--success);
+        }
+
+        .lesson-title {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .lesson-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        .explanation {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .explanation h4 {
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .explanation p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .explanation code {
+            background: var(--bg-code);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            color: var(--accent-yellow);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9em;
+        }
+
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(168, 85, 247, 0.1));
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin: 1rem 0;
+        }
+
+        .highlight-box.warning {
+            background: linear-gradient(135deg, rgba(255, 149, 0, 0.1), rgba(255, 0, 110, 0.1));
+            border-color: var(--accent-orange);
+        }
+
+        .highlight-box.success {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(16, 185, 129, 0.1));
+            border-color: var(--accent-green);
+        }
+
+        /* Interactive Code Editor */
+        .code-playground {
+            background: var(--bg-code);
+            border-radius: 16px;
+            overflow: hidden;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border);
+        }
+
+        .playground-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .playground-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .playground-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .playground-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .playground-dot.red { background: #ff5f56; }
+        .playground-dot.yellow { background: #ffbd2e; }
+        .playground-dot.green { background: #27ca40; }
+
+        .playground-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-run {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.5rem 1rem;
+            background: var(--accent-green);
+            border: none;
+            border-radius: 8px;
+            color: var(--bg-primary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-run:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-reset {
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .btn-reset:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .code-editor {
+            position: relative;
+        }
+
+        .code-textarea {
+            width: 100%;
+            min-height: 180px;
+            padding: 1.25rem;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            resize: vertical;
+            outline: none;
+            tab-size: 4;
+        }
+
+        .code-textarea::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .output-container {
+            border-top: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .output-header {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .output-content {
+            padding: 1rem 1.25rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            min-height: 60px;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .output-content.success {
+            color: var(--accent-green);
+        }
+
+        .output-content.error {
+            color: var(--error);
+        }
+
+        /* Task/Challenge */
+        .task-box {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card));
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border: 2px solid var(--accent-purple);
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .task-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-purple);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .task-title {
+            font-weight: 600;
+            color: var(--accent-purple);
+        }
+
+        .task-description {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .task-hints {
+            margin-top: 1rem;
+        }
+
+        .hint-btn {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .hint-btn:hover {
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        .hint-content {
+            display: none;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-code);
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-yellow);
+            color: var(--text-secondary);
+        }
+
+        .hint-content.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navigation buttons */
+        .lesson-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .btn-nav:hover {
+            border-color: var(--accent);
+            background: var(--bg-card);
+        }
+
+        .btn-nav.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--bg-primary);
+            font-weight: 600;
+        }
+
+        .btn-nav.primary:hover {
+            transform: translateX(5px);
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Lesson selection */
+        .lesson-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .lesson-item {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lesson-item:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 40px rgba(0, 217, 255, 0.15);
+        }
+
+        .lesson-item.completed {
+            border-color: var(--success);
+        }
+
+        .lesson-item.completed::after {
+            content: '✓';
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            width: 28px;
+            height: 28px;
+            background: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .lesson-item-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .lesson-item h3 {
+            margin-bottom: 0.5rem;
+        }
+
+        .lesson-item p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .lesson-item-duration {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* ============ MODE SANDBOX ============ */
+        .sandbox-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            height: calc(100vh - 70px);
+        }
+
+        .sandbox-editor {
+            background: var(--bg-code);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+        }
+
+        .sandbox-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sandbox-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sandbox-textarea {
+            flex: 1;
+            width: 100%;
+            padding: 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            line-height: 1.7;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+        }
+
+        .sandbox-output {
+            background: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sandbox-output-content {
+            flex: 1;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .sandbox-templates {
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .template-btn {
+            padding: 0.4rem 0.8rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .template-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ============ MODE EXERCICES ============ */
+        .exercises-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .exercise-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .exercise-header {
+            padding: 1.5rem 2rem;
+            background: var(--bg-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exercise-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .exercise-number {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-purple));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .exercise-title h3 {
+            margin-bottom: 0.25rem;
+        }
+
+        .exercise-difficulty {
+            display: flex;
+            gap: 4px;
+        }
+
+        .difficulty-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border);
+        }
+
+        .difficulty-dot.active {
+            background: var(--accent-orange);
+        }
+
+        .exercise-status {
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .exercise-status.pending {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+        }
+
+        .exercise-status.completed {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .exercise-body {
+            padding: 2rem;
+        }
+
+        .exercise-description {
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .exercise-expected {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .exercise-expected h4 {
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .exercise-expected pre {
+            background: var(--bg-code);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        /* Boutons Indice et Solution */
+        .help-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-hint, .btn-solution {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .btn-hint {
+            background: var(--accent-purple);
+            color: white;
+        }
+
+        .btn-hint:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .btn-solution {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-solution:hover {
+            border-color: var(--accent-orange);
+            color: var(--accent-orange);
+        }
+
+        .btn-solution.unlocked {
+            background: var(--accent-orange);
+            color: white;
+            border: none;
+        }
+
+        .hint-box, .solution-box {
+            margin-top: 1rem;
+            padding: 1.25rem;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .hint-box.visible, .solution-box.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hint-box {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(168, 85, 247, 0.05));
+            border: 1px solid var(--accent-purple);
+        }
+
+        .hint-box h4 {
+            color: var(--accent-purple);
+            margin-bottom: 0.75rem;
+        }
+
+        .solution-box {
+            background: linear-gradient(135deg, rgba(255, 149, 0, 0.1), rgba(255, 149, 0, 0.05));
+            border: 1px solid var(--accent-orange);
+        }
+
+        .solution-box h4 {
+            color: var(--accent-orange);
+            margin-bottom: 0.75rem;
+        }
+
+        .solution-box pre {
+            background: var(--bg-code);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+        }
+
+        .attempt-counter {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-left: auto;
+            color: var(--accent-green);
+        }
+
+        .exercise-result {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .exercise-result.show {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .exercise-result.success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .exercise-result.error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--error);
+            color: var(--error);
+        }
+
+        /* ============ MODE MEMO ============ */
+        .memo-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .memo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .memo-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .memo-card-header {
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .memo-card-body {
+            padding: 1.5rem;
+        }
+
+        .memo-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .memo-item:last-child {
+            border-bottom: none;
+        }
+
+        .memo-key {
+            color: var(--text-secondary);
+        }
+
+        .memo-value {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-yellow);
+            background: var(--bg-code);
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        /* ============ MODE ÉVALUATION ============ */
+        .eval-tab {
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-pink)) !important;
+            color: white !important;
+        }
+
+        .eval-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .eval-header {
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-pink));
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .eval-timer {
+            font-size: 3rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            margin: 1rem 0;
+        }
+
+        .eval-timer.warning {
+            color: var(--accent-orange);
+            animation: pulse 1s infinite;
+        }
+
+        .eval-timer.danger {
+            color: var(--error);
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .eval-score {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .eval-start-screen {
+            text-align: center;
+            padding: 4rem 2rem;
+        }
+
+        .eval-start-screen h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .eval-start-screen p {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .eval-rules {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: left;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .eval-rules li {
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .btn-start-eval {
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-pink));
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-start-eval:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(255, 149, 0, 0.3);
+        }
+
+        .eval-question {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            border: 2px solid var(--border);
+            transition: border-color 0.3s;
+        }
+
+        .eval-question.correct {
+            border-color: var(--success);
+        }
+
+        .eval-question.wrong {
+            border-color: var(--error);
+        }
+
+        .eval-question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .eval-question-num {
+            background: var(--accent-purple);
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .eval-question-points {
+            color: var(--accent-yellow);
+            font-weight: 600;
+        }
+
+        .eval-question h3 {
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .eval-question-desc {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .eval-code-editor {
+            background: var(--bg-code);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .eval-code-editor textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            resize: vertical;
+            outline: none;
+        }
+
+        .eval-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn-test-eval {
+            background: var(--accent);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            color: var(--bg-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        .btn-test-eval:hover {
+            opacity: 0.9;
+        }
+
+        .eval-output {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            min-height: 50px;
+            color: var(--text-secondary);
+        }
+
+        .btn-submit-eval {
+            background: linear-gradient(135deg, var(--success), #059669);
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: white;
+            border-radius: 12px;
+            cursor: pointer;
+            display: block;
+            margin: 2rem auto;
+            transition: transform 0.2s;
+        }
+
+        .btn-submit-eval:hover {
+            transform: scale(1.05);
+        }
+
+        .eval-results {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+        }
+
+        .eval-results h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .eval-final-score {
+            font-size: 4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 1rem 0;
+        }
+
+        .eval-time-taken {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .eval-breakdown {
+            text-align: left;
+            max-width: 400px;
+            margin: 2rem auto;
+        }
+
+        .eval-breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .btn-retry-eval {
+            background: var(--accent-purple);
+            border: none;
+            padding: 1rem 2rem;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .sandbox-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr;
+            }
+
+            .sandbox-editor {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .nav-tabs {
+                display: none;
+            }
+
+            .mobile-nav {
+                display: flex;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .lesson-card {
+                padding: 1.5rem;
+            }
+
+            .lesson-title {
+                font-size: 1.4rem;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease;
+        }
+
+        /* Success celebration */
+        .celebration {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--bg-card);
+            border: 2px solid var(--success);
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            z-index: 2000;
+            display: none;
+        }
+
+        .celebration.show {
+            display: block;
+            animation: popIn 0.4s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .celebration-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .celebration h2 {
+            color: var(--success);
+            margin-bottom: 0.5rem;
+        }
+
+        .celebration p {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Line numbers */
+        .line-numbers {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 40px;
+            padding: 1.25rem 0;
+            background: rgba(0, 0, 0, 0.2);
+            text-align: right;
+            padding-right: 10px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .with-line-numbers .code-textarea {
+            padding-left: 55px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loader"></div>
+        <p class="loading-text">Chargement de Python...</p>
+    </div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <div class="logo">
+                <span>🐍</span> R208 Python
+            </div>
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="switchMode('learn')">📚 Apprendre</button>
+                <button class="nav-tab" onclick="switchMode('sandbox')">💻 Sandbox</button>
+                <button class="nav-tab" onclick="switchMode('exercises')">🎯 Exercices</button>
+                <button class="nav-tab" onclick="switchMode('memo')">📋 Mémo</button>
+            </div>
+            <div class="progress-mini">
+                <span id="progressPercent">0%</span>
+                <div class="progress-bar-mini">
+                    <div class="progress-fill-mini" id="progressBar"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ============ MODE APPRENDRE ============ -->
+    <div class="app-container active" id="learnMode">
+        <div class="learn-container">
+            <!-- Lesson Selection -->
+            <div id="lessonSelect">
+                <h1 style="margin-bottom: 0.5rem;">🎓 Cours Interactif Python</h1>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Apprends pas à pas avec des exercices pratiques. Exécute du vrai code Python !</p>
+
+                <div class="lesson-grid">
+                    <div class="lesson-item" onclick="startLesson(1)" data-lesson="1">
+                        <div class="lesson-item-icon" style="background: rgba(0, 217, 255, 0.2);">📦</div>
+                        <h3>Variables & Types</h3>
+                        <p>int, float, str, bool - les fondamentaux</p>
+                        <div class="lesson-item-duration">⏱️ 10 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(2)" data-lesson="2">
+                        <div class="lesson-item-icon" style="background: rgba(168, 85, 247, 0.2);">📋</div>
+                        <h3>Listes (Tableaux)</h3>
+                        <p>Créer, manipuler, parcourir des listes</p>
+                        <div class="lesson-item-duration">⏱️ 15 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(3)" data-lesson="3">
+                        <div class="lesson-item-icon" style="background: rgba(0, 255, 136, 0.2);">🔄</div>
+                        <h3>Boucles for & while</h3>
+                        <p>Répéter des actions, parcourir</p>
+                        <div class="lesson-item-duration">⏱️ 15 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(4)" data-lesson="4">
+                        <div class="lesson-item-icon" style="background: rgba(255, 149, 0, 0.2);">⚡</div>
+                        <h3>Conditions if/else</h3>
+                        <p>Prendre des décisions dans le code</p>
+                        <div class="lesson-item-duration">⏱️ 10 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(5)" data-lesson="5">
+                        <div class="lesson-item-icon" style="background: rgba(255, 0, 110, 0.2);">🔧</div>
+                        <h3>Fonctions</h3>
+                        <p>Paramètres, return, bonnes pratiques</p>
+                        <div class="lesson-item-duration">⏱️ 20 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(6)" data-lesson="6">
+                        <div class="lesson-item-icon" style="background: rgba(255, 215, 0, 0.2);">🔀</div>
+                        <h3>Tri par sélection</h3>
+                        <p>Implémenter un algorithme de tri</p>
+                        <div class="lesson-item-duration">⏱️ 15 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(7)" data-lesson="7">
+                        <div class="lesson-item-icon" style="background: rgba(0, 217, 255, 0.2);">🎯</div>
+                        <h3>Filtrage de données</h3>
+                        <p>Filtrer des tableaux (projet domotique)</p>
+                        <div class="lesson-item-duration">⏱️ 20 min</div>
+                    </div>
+
+                    <div class="lesson-item" onclick="startLesson(8)" data-lesson="8">
+                        <div class="lesson-item-icon" style="background: rgba(168, 85, 247, 0.2);">🏗️</div>
+                        <h3>Classes & POO</h3>
+                        <p>Point, Segment, Polygone</p>
+                        <div class="lesson-item-duration">⏱️ 25 min</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lesson Content (dynamically loaded) -->
+            <div id="lessonContent" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- ============ MODE SANDBOX ============ -->
+    <div class="app-container" id="sandboxMode">
+        <div class="sandbox-container">
+            <div class="sandbox-editor">
+                <div class="sandbox-header">
+                    <div class="sandbox-title">
+                        <span>🐍</span> Éditeur Python
+                    </div>
+                    <div class="playground-actions">
+                        <button class="btn-reset" onclick="clearSandbox()">🗑️ Effacer</button>
+                        <button class="btn-run" onclick="runSandbox()">▶ Exécuter</button>
+                    </div>
+                </div>
+                <textarea class="sandbox-textarea" id="sandboxCode" placeholder="# Écris ton code Python ici...
+# Appuie sur Exécuter ou Ctrl+Enter
+
+print('Bonjour !')
+"></textarea>
+                <div class="sandbox-templates">
+                    <span style="color: var(--text-secondary); font-size: 0.8rem; margin-right: 0.5rem;">Templates:</span>
+                    <button class="template-btn" onclick="loadTemplate('list')">Liste</button>
+                    <button class="template-btn" onclick="loadTemplate('loop')">Boucle</button>
+                    <button class="template-btn" onclick="loadTemplate('function')">Fonction</button>
+                    <button class="template-btn" onclick="loadTemplate('filter')">Filtrage</button>
+                    <button class="template-btn" onclick="loadTemplate('sort')">Tri</button>
+                    <button class="template-btn" onclick="loadTemplate('class')">Classe</button>
+                </div>
+            </div>
+            <div class="sandbox-output">
+                <div class="sandbox-header">
+                    <div class="sandbox-title">
+                        <span>📤</span> Sortie
+                    </div>
+                </div>
+                <div class="sandbox-output-content" id="sandboxOutput">
+                    <span style="color: var(--text-secondary);">Le résultat apparaîtra ici...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODE EXERCICES ============ -->
+    <div class="app-container" id="exercisesMode">
+        <div class="exercises-container">
+            <h1 style="margin-bottom: 0.5rem;">🎯 Exercices Pratiques</h1>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">Teste tes connaissances avec ces exercices du contrôle</p>
+
+            <!-- Exercise 1 -->
+            <div class="exercise-card" data-exercise="1">
+                <div class="exercise-header">
+                    <div class="exercise-info">
+                        <div class="exercise-number">1</div>
+                        <div class="exercise-title">
+                            <h3>Somme d'une liste</h3>
+                            <div class="exercise-difficulty">
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot"></div>
+                                <div class="difficulty-dot"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="exercise-status pending">À faire</span>
+                </div>
+                <div class="exercise-body">
+                    <p class="exercise-description">
+                        Écris une fonction <code>somme_liste(tableau)</code> qui retourne la somme de tous les éléments d'une liste de nombres.
+                        <br><br>
+                        <strong>Rappel :</strong> Pas de fonction <code>sum()</code> ! Utilise une boucle.
+                    </p>
+                    <div class="exercise-expected">
+                        <h4>📤 Résultat attendu</h4>
+                        <pre>somme_liste([1, 2, 3, 4, 5]) → 15
+somme_liste([10, 20, 30]) → 60</pre>
+                    </div>
+                    <div class="code-playground">
+                        <div class="playground-header">
+                            <div class="playground-dots">
+                                <div class="playground-dot red"></div>
+                                <div class="playground-dot yellow"></div>
+                                <div class="playground-dot green"></div>
+                            </div>
+                            <div class="playground-actions">
+                                <span class="attempt-counter" id="attempts1">0 essai(s)</span>
+                                <button class="btn-run" onclick="runExercise(1)">▶ Tester</button>
+                            </div>
+                        </div>
+                        <div class="code-editor">
+                            <textarea class="code-textarea" id="exercise1Code" placeholder="def somme_liste(tableau):
+    # Ton code ici
+    pass">def somme_liste(tableau):
+    # Ton code ici
+    pass
+
+# Test
+print(somme_liste([1, 2, 3, 4, 5]))</textarea>
+                        </div>
+                        <div class="output-container">
+                            <div class="output-header">📤 Sortie</div>
+                            <div class="output-content" id="exercise1Output"></div>
+                        </div>
+                    </div>
+                    <div class="help-buttons">
+                        <button class="btn-hint" onclick="showHint(1)">💡 Indice</button>
+                        <button class="btn-solution" id="solutionBtn1" onclick="showSolution(1)">🔓 Voir la solution</button>
+                    </div>
+                    <div class="hint-box" id="hint1">
+                        <h4>💡 Indice</h4>
+                        <p>1. Crée une variable <code>total = 0</code> au début<br>
+                        2. Parcours chaque élément avec <code>for element in tableau:</code><br>
+                        3. Ajoute chaque élément à total<br>
+                        4. Retourne total à la fin (en dehors de la boucle !)</p>
+                    </div>
+                    <div class="solution-box" id="solution1">
+                        <h4>✅ Solution</h4>
+                        <pre>def somme_liste(tableau):
+    total = 0
+    for element in tableau:
+        total = total + element
+    return total</pre>
+                    </div>
+                    <div class="exercise-result" id="exercise1Result"></div>
+                </div>
+            </div>
+
+            <!-- Exercise 2 -->
+            <div class="exercise-card" data-exercise="2">
+                <div class="exercise-header">
+                    <div class="exercise-info">
+                        <div class="exercise-number">2</div>
+                        <div class="exercise-title">
+                            <h3>Filtrer par valeur</h3>
+                            <div class="exercise-difficulty">
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="exercise-status pending">À faire</span>
+                </div>
+                <div class="exercise-body">
+                    <p class="exercise-description">
+                        Écris une fonction <code>filtrer_superieur(tableau, seuil)</code> qui retourne un <strong>nouveau tableau</strong> contenant uniquement les éléments supérieurs au seuil.
+                    </p>
+                    <div class="exercise-expected">
+                        <h4>📤 Résultat attendu</h4>
+                        <pre>filtrer_superieur([1, 5, 3, 8, 2, 9], 4) → [5, 8, 9]
+filtrer_superieur([10, 20, 30], 25) → [30]</pre>
+                    </div>
+                    <div class="code-playground">
+                        <div class="playground-header">
+                            <div class="playground-dots">
+                                <div class="playground-dot red"></div>
+                                <div class="playground-dot yellow"></div>
+                                <div class="playground-dot green"></div>
+                            </div>
+                            <div class="playground-actions">
+                                <span class="attempt-counter" id="attempts2">0 essai(s)</span>
+                                <button class="btn-run" onclick="runExercise(2)">▶ Tester</button>
+                            </div>
+                        </div>
+                        <div class="code-editor">
+                            <textarea class="code-textarea" id="exercise2Code">def filtrer_superieur(tableau, seuil):
+    # Ton code ici
+    pass
+
+# Test
+print(filtrer_superieur([1, 5, 3, 8, 2, 9], 4))</textarea>
+                        </div>
+                        <div class="output-container">
+                            <div class="output-header">📤 Sortie</div>
+                            <div class="output-content" id="exercise2Output"></div>
+                        </div>
+                    </div>
+                    <div class="help-buttons">
+                        <button class="btn-hint" onclick="showHint(2)">💡 Indice</button>
+                        <button class="btn-solution" id="solutionBtn2" onclick="showSolution(2)">🔓 Voir la solution</button>
+                    </div>
+                    <div class="hint-box" id="hint2">
+                        <h4>💡 Indice</h4>
+                        <p>1. Crée un nouveau tableau vide : <code>resultat = []</code><br>
+                        2. Parcours chaque élément du tableau<br>
+                        3. Si l'élément est <strong>strictement supérieur</strong> au seuil → <code>resultat.append(element)</code><br>
+                        4. Retourne le tableau résultat</p>
+                    </div>
+                    <div class="solution-box" id="solution2">
+                        <h4>✅ Solution</h4>
+                        <pre>def filtrer_superieur(tableau, seuil):
+    resultat = []
+    for element in tableau:
+        if element > seuil:
+            resultat.append(element)
+    return resultat</pre>
+                    </div>
+                    <div class="exercise-result" id="exercise2Result"></div>
+                </div>
+            </div>
+
+            <!-- Exercise 3 -->
+            <div class="exercise-card" data-exercise="3">
+                <div class="exercise-header">
+                    <div class="exercise-info">
+                        <div class="exercise-number">3</div>
+                        <div class="exercise-title">
+                            <h3>Tri par sélection</h3>
+                            <div class="exercise-difficulty">
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot active"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="exercise-status pending">À faire</span>
+                </div>
+                <div class="exercise-body">
+                    <p class="exercise-description">
+                        Implémente la fonction <code>tri_selection(tableau)</code> qui trie le tableau en place par ordre croissant.
+                        <br><br>
+                        <strong>⚠️ INTERDIT d'utiliser sort() !</strong>
+                    </p>
+                    <div class="exercise-expected">
+                        <h4>📤 Résultat attendu</h4>
+                        <pre>tri_selection([64, 25, 12, 22, 11]) → [11, 12, 22, 25, 64]</pre>
+                    </div>
+                    <div class="code-playground">
+                        <div class="playground-header">
+                            <div class="playground-dots">
+                                <div class="playground-dot red"></div>
+                                <div class="playground-dot yellow"></div>
+                                <div class="playground-dot green"></div>
+                            </div>
+                            <div class="playground-actions">
+                                <span class="attempt-counter" id="attempts3">0 essai(s)</span>
+                                <button class="btn-run" onclick="runExercise(3)">▶ Tester</button>
+                            </div>
+                        </div>
+                        <div class="code-editor">
+                            <textarea class="code-textarea" id="exercise3Code">def tri_selection(tableau):
+    # Ton code ici
+    pass
+
+# Test
+nombres = [64, 25, 12, 22, 11]
+tri_selection(nombres)
+print(nombres)</textarea>
+                        </div>
+                        <div class="output-container">
+                            <div class="output-header">📤 Sortie</div>
+                            <div class="output-content" id="exercise3Output"></div>
+                        </div>
+                    </div>
+                    <div class="help-buttons">
+                        <button class="btn-hint" onclick="showHint(3)">💡 Indice</button>
+                        <button class="btn-solution" id="solutionBtn3" onclick="showSolution(3)">🔓 Voir la solution</button>
+                    </div>
+                    <div class="hint-box" id="hint3">
+                        <h4>💡 Indice</h4>
+                        <p>Principe du tri par sélection :<br>
+                        1. Pour chaque position i de 0 à n-1 :<br>
+                        2. Trouve le minimum dans la partie non triée (de i à la fin)<br>
+                        3. Échange l'élément à la position i avec le minimum trouvé<br><br>
+                        <strong>Échange :</strong> <code>tableau[i], tableau[j] = tableau[j], tableau[i]</code></p>
+                    </div>
+                    <div class="solution-box" id="solution3">
+                        <h4>✅ Solution</h4>
+                        <pre>def tri_selection(tableau):
+    n = len(tableau)
+    for i in range(n):
+        # Trouver le minimum
+        indice_min = i
+        for j in range(i + 1, n):
+            if tableau[j] < tableau[indice_min]:
+                indice_min = j
+        # Échanger
+        tableau[i], tableau[indice_min] = tableau[indice_min], tableau[i]
+    return tableau</pre>
+                    </div>
+                    <div class="exercise-result" id="exercise3Result"></div>
+                </div>
+            </div>
+
+            <!-- Exercise 4 -->
+            <div class="exercise-card" data-exercise="4">
+                <div class="exercise-header">
+                    <div class="exercise-info">
+                        <div class="exercise-number">4</div>
+                        <div class="exercise-title">
+                            <h3>Classe Point</h3>
+                            <div class="exercise-difficulty">
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="exercise-status pending">À faire</span>
+                </div>
+                <div class="exercise-body">
+                    <p class="exercise-description">
+                        Crée une classe <code>Point</code> avec :
+                        <br>• Attributs privés <code>_x</code> et <code>_y</code>
+                        <br>• Getters <code>get_x()</code> et <code>get_y()</code>
+                        <br>• Setters <code>set_x(val)</code> et <code>set_y(val)</code>
+                    </p>
+                    <div class="exercise-expected">
+                        <h4>📤 Résultat attendu</h4>
+                        <pre>p = Point(3, 4)
+p.get_x() → 3
+p.get_y() → 4</pre>
+                    </div>
+                    <div class="code-playground">
+                        <div class="playground-header">
+                            <div class="playground-dots">
+                                <div class="playground-dot red"></div>
+                                <div class="playground-dot yellow"></div>
+                                <div class="playground-dot green"></div>
+                            </div>
+                            <div class="playground-actions">
+                                <span class="attempt-counter" id="attempts4">0 essai(s)</span>
+                                <button class="btn-run" onclick="runExercise(4)">▶ Tester</button>
+                            </div>
+                        </div>
+                        <div class="code-editor">
+                            <textarea class="code-textarea" id="exercise4Code">class Point:
+    # Ton code ici
+    pass
+
+# Test
+p = Point(3, 4)
+print(p.get_x(), p.get_y())</textarea>
+                        </div>
+                        <div class="output-container">
+                            <div class="output-header">📤 Sortie</div>
+                            <div class="output-content" id="exercise4Output"></div>
+                        </div>
+                    </div>
+                    <div class="help-buttons">
+                        <button class="btn-hint" onclick="showHint(4)">💡 Indice</button>
+                        <button class="btn-solution" id="solutionBtn4" onclick="showSolution(4)">🔓 Voir la solution</button>
+                    </div>
+                    <div class="hint-box" id="hint4">
+                        <h4>💡 Indice</h4>
+                        <p>Structure d'une classe :<br>
+                        1. <code>def __init__(self, x, y):</code> → le constructeur reçoit x et y<br>
+                        2. <code>self._x = x</code> → stocke x dans un attribut privé<br>
+                        3. <code>def get_x(self):</code> → retourne <code>self._x</code><br>
+                        4. <code>def set_x(self, val):</code> → modifie <code>self._x = val</code></p>
+                    </div>
+                    <div class="solution-box" id="solution4">
+                        <h4>✅ Solution</h4>
+                        <pre>class Point:
+    def __init__(self, x, y):
+        self._x = x
+        self._y = y
+
+    def get_x(self):
+        return self._x
+
+    def get_y(self):
+        return self._y
+
+    def set_x(self, val):
+        self._x = val
+
+    def set_y(self, val):
+        self._y = val</pre>
+                    </div>
+                    <div class="exercise-result" id="exercise4Result"></div>
+                </div>
+            </div>
+
+            <!-- Exercise 5 -->
+            <div class="exercise-card" data-exercise="5">
+                <div class="exercise-header">
+                    <div class="exercise-info">
+                        <div class="exercise-number">5</div>
+                        <div class="exercise-title">
+                            <h3>Classe Segment avec longueur</h3>
+                            <div class="exercise-difficulty">
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot active"></div>
+                                <div class="difficulty-dot active"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="exercise-status pending">À faire</span>
+                </div>
+                <div class="exercise-body">
+                    <p class="exercise-description">
+                        Crée une classe <code>Segment</code> avec :
+                        <br>• Constructeur qui prend 2 objets Point
+                        <br>• Méthode <code>longueur()</code> qui retourne la distance
+                        <br><br>
+                        <strong>Formule :</strong> √((x2-x1)² + (y2-y1)²) → utilise <code>import math</code> et <code>math.sqrt()</code>
+                    </p>
+                    <div class="exercise-expected">
+                        <h4>📤 Résultat attendu</h4>
+                        <pre>s = Segment(Point(0, 0), Point(3, 4))
+s.longueur() → 5.0</pre>
+                    </div>
+                    <div class="code-playground">
+                        <div class="playground-header">
+                            <div class="playground-dots">
+                                <div class="playground-dot red"></div>
+                                <div class="playground-dot yellow"></div>
+                                <div class="playground-dot green"></div>
+                            </div>
+                            <div class="playground-actions">
+                                <span class="attempt-counter" id="attempts5">0 essai(s)</span>
+                                <button class="btn-run" onclick="runExercise(5)">▶ Tester</button>
+                            </div>
+                        </div>
+                        <div class="code-editor">
+                            <textarea class="code-textarea" id="exercise5Code">import math
+
+class Point:
+    def __init__(self, x, y):
+        self._x = x
+        self._y = y
+    def get_x(self):
+        return self._x
+    def get_y(self):
+        return self._y
+
+class Segment:
+    # Ton code ici
+    pass
+
+# Test
+s = Segment(Point(0, 0), Point(3, 4))
+print(s.longueur())</textarea>
+                        </div>
+                        <div class="output-container">
+                            <div class="output-header">📤 Sortie</div>
+                            <div class="output-content" id="exercise5Output"></div>
+                        </div>
+                    </div>
+                    <div class="help-buttons">
+                        <button class="btn-hint" onclick="showHint(5)">💡 Indice</button>
+                        <button class="btn-solution" id="solutionBtn5" onclick="showSolution(5)">🔓 Voir la solution</button>
+                    </div>
+                    <div class="hint-box" id="hint5">
+                        <h4>💡 Indice</h4>
+                        <p>1. <code>__init__(self, p1, p2)</code> → stocke les 2 points<br>
+                        2. Dans <code>longueur()</code> :<br>
+                        &nbsp;&nbsp;• Récupère les coordonnées avec <code>self._p1.get_x()</code> etc.<br>
+                        &nbsp;&nbsp;• Calcule dx = x2 - x1 et dy = y2 - y1<br>
+                        &nbsp;&nbsp;• Retourne <code>math.sqrt(dx**2 + dy**2)</code></p>
+                    </div>
+                    <div class="solution-box" id="solution5">
+                        <h4>✅ Solution</h4>
+                        <pre>class Segment:
+    def __init__(self, p1, p2):
+        self._p1 = p1
+        self._p2 = p2
+
+    def longueur(self):
+        dx = self._p2.get_x() - self._p1.get_x()
+        dy = self._p2.get_y() - self._p1.get_y()
+        return math.sqrt(dx**2 + dy**2)</pre>
+                    </div>
+                    <div class="exercise-result" id="exercise5Result"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ MODE MEMO ============ -->
+    <div class="app-container" id="memoMode">
+        <div class="memo-container">
+            <h1 style="margin-bottom: 0.5rem;">📋 Mémo Rapide</h1>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">Tout ce qu'il faut retenir pour le contrôle</p>
+
+            <div class="memo-grid">
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>📦</span> Listes
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item">
+                            <span class="memo-key">Créer vide</span>
+                            <span class="memo-value">tab = []</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Ajouter</span>
+                            <span class="memo-value">tab.append(x)</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Longueur</span>
+                            <span class="memo-value">len(tab)</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Accéder</span>
+                            <span class="memo-value">tab[i]</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Vérifier</span>
+                            <span class="memo-value">x in tab</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>🔄</span> Boucles
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item">
+                            <span class="memo-key">Parcourir</span>
+                            <span class="memo-value">for x in tab:</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Avec indice</span>
+                            <span class="memo-value">for i in range(len(tab)):</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Range</span>
+                            <span class="memo-value">range(debut, fin)</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">While</span>
+                            <span class="memo-value">while condition:</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>🔧</span> Fonctions
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item">
+                            <span class="memo-key">Définir</span>
+                            <span class="memo-value">def nom(params):</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Retourner</span>
+                            <span class="memo-value">return valeur</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">⚠️ Return</span>
+                            <span class="memo-value">À LA FIN !</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">⚠️ Pas de</span>
+                            <span class="memo-value">print dans calcul</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>🧮</span> Math
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item">
+                            <span class="memo-key">Carré</span>
+                            <span class="memo-value">x ** 2</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Racine</span>
+                            <span class="memo-value">math.sqrt(x)</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Modulo</span>
+                            <span class="memo-value">a % b</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Division ent.</span>
+                            <span class="memo-value">a // b</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>🏗️</span> POO - Classes
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item">
+                            <span class="memo-key">Classe</span>
+                            <span class="memo-value">class Nom:</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Constructeur</span>
+                            <span class="memo-value">def __init__(self):</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Attribut privé</span>
+                            <span class="memo-value">self._nom</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Getter</span>
+                            <span class="memo-value">def get_nom(self):</span>
+                        </div>
+                        <div class="memo-item">
+                            <span class="memo-key">Setter</span>
+                            <span class="memo-value">def set_nom(self, v):</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>🔀</span> Tri par sélection
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item" style="flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                            <span class="memo-key">Algorithme :</span>
+                            <pre style="background: var(--bg-code); padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; width: 100%; overflow-x: auto;">for i in range(n-1):
+    i_min = i
+    for j in range(i+1, n):
+        if tab[j] < tab[i_min]:
+            i_min = j
+    tab[i], tab[i_min] = tab[i_min], tab[i]</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>🎯</span> Filtrage
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item" style="flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+                            <span class="memo-key">Pattern :</span>
+                            <pre style="background: var(--bg-code); padding: 0.75rem; border-radius: 8px; font-size: 0.8rem; width: 100%; overflow-x: auto;">def filtrer(tableau, critere):
+    resultat = []
+    for ligne in tableau:
+        if ligne[X] == critere:
+            resultat.append(ligne)
+    return resultat</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-card-header">
+                        <span>⚠️</span> Règles du prof
+                    </div>
+                    <div class="memo-card-body">
+                        <div class="memo-item">
+                            <span style="color: var(--error);">❌ INTERDIT</span>
+                            <span class="memo-value">sort()</span>
+                        </div>
+                        <div class="memo-item">
+                            <span style="color: var(--error);">❌ INTERDIT</span>
+                            <span class="memo-value">return dans boucle</span>
+                        </div>
+                        <div class="memo-item">
+                            <span style="color: var(--error);">❌ INTERDIT</span>
+                            <span class="memo-value">print dans calcul</span>
+                        </div>
+                        <div class="memo-item">
+                            <span style="color: var(--success);">✅ OBLIGÉ</span>
+                            <span class="memo-value">Commenter code</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Celebration Modal -->
+    <div class="overlay" id="overlay"></div>
+    <div class="celebration" id="celebration">
+        <div class="celebration-icon">🎉</div>
+        <h2>Excellent !</h2>
+        <p id="celebrationText">Tu as réussi l'exercice !</p>
+        <button class="btn-nav primary" onclick="closeCelebration()">Continuer</button>
+    </div>
+
+    <script>
+        // ============ PYODIDE SETUP ============
+        let pyodide = null;
+
+        async function initPyodide() {
+            try {
+                pyodide = await loadPyodide();
+                document.getElementById('loadingScreen').classList.add('hidden');
+                console.log('Pyodide loaded successfully');
+            } catch (error) {
+                document.querySelector('.loading-text').textContent = 'Erreur de chargement. Rafraîchis la page.';
+                console.error('Failed to load Pyodide:', error);
+            }
+        }
+
+        initPyodide();
+
+        // ============ RUN PYTHON CODE ============
+        async function runPython(code, outputElement) {
+            if (!pyodide) {
+                outputElement.textContent = 'Python en cours de chargement...';
+                return null;
+            }
+
+            try {
+                // Capture stdout
+                pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+`);
+
+                // Run the code
+                let result = pyodide.runPython(code);
+
+                // Get stdout
+                let stdout = pyodide.runPython('sys.stdout.getvalue()');
+
+                // Reset stdout
+                pyodide.runPython('sys.stdout = sys.__stdout__');
+
+                outputElement.className = 'output-content success';
+                outputElement.textContent = stdout || (result !== undefined ? String(result) : '(Pas de sortie)');
+
+                return { success: true, output: stdout, result: result };
+            } catch (error) {
+                outputElement.className = 'output-content error';
+                outputElement.textContent = error.message;
+                return { success: false, error: error.message };
+            }
+        }
+
+        // ============ MODE SWITCHING ============
+        function switchMode(mode) {
+            // Update tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update containers
+            document.querySelectorAll('.app-container').forEach(c => c.classList.remove('active'));
+            document.getElementById(mode + 'Mode').classList.add('active');
+        }
+
+        // ============ MODE ÉVALUATION ============
+        let evalTimer = null;
+        let evalTimeRemaining = 30 * 60; // 30 minutes en secondes
+        let evalStartTime = null;
+        let evalScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+        function startEval() {
+            document.getElementById('evalStartScreen').style.display = 'none';
+            document.getElementById('evalInProgress').style.display = 'block';
+            document.getElementById('evalResults').style.display = 'none';
+
+            // Reset
+            evalTimeRemaining = 30 * 60;
+            evalStartTime = Date.now();
+            evalScores = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+            document.getElementById('evalCurrentScore').textContent = '0';
+
+            // Reset questions
+            document.querySelectorAll('.eval-question').forEach(q => {
+                q.classList.remove('correct', 'wrong');
+            });
+
+            // Reset code
+            document.getElementById('evalCode1').value = 'def somme_liste(tableau):\n    # Ton code ici\n    pass';
+            document.getElementById('evalCode2').value = 'def filtrer_superieur(tableau, seuil):\n    # Ton code ici\n    pass';
+            document.getElementById('evalCode3').value = 'def tri_selection(tableau):\n    # Ton code ici\n    pass';
+            document.getElementById('evalCode4').value = 'class Point:\n    # Ton code ici\n    pass';
+            document.getElementById('evalCode5').value = '# La classe Point est déjà définie\n\nclass Segment:\n    # Ton code ici\n    pass';
+
+            // Reset outputs
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById('evalOutput' + i).textContent = '';
+            }
+
+            // Start timer
+            updateEvalTimer();
+            evalTimer = setInterval(updateEvalTimer, 1000);
+        }
+
+        function updateEvalTimer() {
+            evalTimeRemaining--;
+
+            if (evalTimeRemaining <= 0) {
+                clearInterval(evalTimer);
+                submitEval();
+                return;
+            }
+
+            const minutes = Math.floor(evalTimeRemaining / 60);
+            const seconds = evalTimeRemaining % 60;
+            const timerEl = document.getElementById('evalTimer');
+            timerEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            // Warning colors
+            timerEl.classList.remove('warning', 'danger');
+            if (evalTimeRemaining <= 300) { // 5 min
+                timerEl.classList.add('danger');
+            } else if (evalTimeRemaining <= 600) { // 10 min
+                timerEl.classList.add('warning');
+            }
+        }
+
+        async function testEvalQuestion(num) {
+            const code = document.getElementById('evalCode' + num).value;
+            const output = document.getElementById('evalOutput' + num);
+            const question = document.querySelector(`[data-eval="${num}"]`);
+            const points = parseInt(question.dataset.points);
+
+            output.textContent = 'Exécution...';
+
+            try {
+                let testCode = code + '\n\n';
+
+                // Tests pour chaque question
+                switch(num) {
+                    case 1:
+                        testCode += `
+# Tests automatiques
+try:
+    r1 = somme_liste([1, 2, 3, 4, 5])
+    r2 = somme_liste([10, 20, 30])
+    r3 = somme_liste([])
+    print(f"somme_liste([1,2,3,4,5]) = {r1}")
+    print(f"somme_liste([10,20,30]) = {r2}")
+    print(f"somme_liste([]) = {r3}")
+    if r1 == 15 and r2 == 60 and r3 == 0:
+        print("✅ TOUS LES TESTS PASSENT !")
+        print("__SCORE__:" + str(${points}))
+    else:
+        print("❌ Certains tests échouent")
+        print("__SCORE__:0")
+except Exception as e:
+    print(f"❌ Erreur: {e}")
+    print("__SCORE__:0")
+`;
+                        break;
+                    case 2:
+                        testCode += `
+try:
+    r1 = filtrer_superieur([1, 5, 3, 8, 2, 9], 4)
+    r2 = filtrer_superieur([10, 20, 30], 25)
+    r3 = filtrer_superieur([1, 2, 3], 10)
+    print(f"filtrer_superieur([1,5,3,8,2,9], 4) = {r1}")
+    print(f"filtrer_superieur([10,20,30], 25) = {r2}")
+    print(f"filtrer_superieur([1,2,3], 10) = {r3}")
+    if r1 == [5, 8, 9] and r2 == [30] and r3 == []:
+        print("✅ TOUS LES TESTS PASSENT !")
+        print("__SCORE__:" + str(${points}))
+    else:
+        print("❌ Certains tests échouent")
+        print("__SCORE__:0")
+except Exception as e:
+    print(f"❌ Erreur: {e}")
+    print("__SCORE__:0")
+`;
+                        break;
+                    case 3:
+                        testCode += `
+try:
+    t1 = [64, 25, 12, 22, 11]
+    r1 = tri_selection(t1)
+    t2 = [5, 4, 3, 2, 1]
+    r2 = tri_selection(t2)
+    print(f"tri_selection([64,25,12,22,11]) = {r1}")
+    print(f"tri_selection([5,4,3,2,1]) = {r2}")
+    if r1 == [11, 12, 22, 25, 64] and r2 == [1, 2, 3, 4, 5]:
+        print("✅ TOUS LES TESTS PASSENT !")
+        print("__SCORE__:" + str(${points}))
+    else:
+        print("❌ Certains tests échouent")
+        print("__SCORE__:0")
+except Exception as e:
+    print(f"❌ Erreur: {e}")
+    print("__SCORE__:0")
+`;
+                        break;
+                    case 4:
+                        testCode += `
+import math
+try:
+    p1 = Point(3, 4)
+    p2 = Point(0, 0)
+    d1 = p1.distance_origine()
+    d2 = p2.distance_origine()
+    print(f"Point(3,4).distance_origine() = {d1}")
+    print(f"Point(0,0).distance_origine() = {d2}")
+    if abs(d1 - 5.0) < 0.001 and d2 == 0:
+        print("✅ TOUS LES TESTS PASSENT !")
+        print("__SCORE__:" + str(${points}))
+    else:
+        print("❌ Certains tests échouent")
+        print("__SCORE__:0")
+except Exception as e:
+    print(f"❌ Erreur: {e}")
+    print("__SCORE__:0")
+`;
+                        break;
+                    case 5:
+                        // Inclure la classe Point de l'utilisateur
+                        const pointCode = document.getElementById('evalCode4').value;
+                        testCode = pointCode + '\n\n' + code + `
+import math
+try:
+    p1 = Point(0, 0)
+    p2 = Point(3, 4)
+    s = Segment(p1, p2)
+    longueur = s.longueur()
+    print(f"Segment((0,0), (3,4)).longueur() = {longueur}")
+
+    p3 = Point(1, 1)
+    p4 = Point(4, 5)
+    s2 = Segment(p3, p4)
+    longueur2 = s2.longueur()
+    print(f"Segment((1,1), (4,5)).longueur() = {longueur2}")
+
+    if abs(longueur - 5.0) < 0.001 and abs(longueur2 - 5.0) < 0.001:
+        print("✅ TOUS LES TESTS PASSENT !")
+        print("__SCORE__:" + str(${points}))
+    else:
+        print("❌ Certains tests échouent")
+        print("__SCORE__:0")
+except Exception as e:
+    print(f"❌ Erreur: {e}")
+    print("__SCORE__:0")
+`;
+                        break;
+                }
+
+                const result = await pyodide.runPythonAsync(testCode);
+                const outputText = pyodideOutput.join('\n');
+                output.innerHTML = outputText.replace(/\n/g, '<br>');
+
+                // Extract score
+                const scoreMatch = outputText.match(/__SCORE__:(\d+)/);
+                if (scoreMatch) {
+                    const score = parseInt(scoreMatch[1]);
+                    evalScores[num] = score;
+
+                    if (score > 0) {
+                        question.classList.remove('wrong');
+                        question.classList.add('correct');
+                    } else {
+                        question.classList.remove('correct');
+                        question.classList.add('wrong');
+                    }
+
+                    // Update total score
+                    const total = Object.values(evalScores).reduce((a, b) => a + b, 0);
+                    document.getElementById('evalCurrentScore').textContent = total;
+
+                    // Hide score marker from output
+                    output.innerHTML = outputText.replace(/__SCORE__:\d+/g, '').replace(/\n/g, '<br>');
+                }
+
+                pyodideOutput = [];
+
+            } catch (error) {
+                output.innerHTML = `<span style="color: var(--error);">❌ Erreur: ${error.message}</span>`;
+                evalScores[num] = 0;
+                question.classList.remove('correct');
+                question.classList.add('wrong');
+            }
+        }
+
+        function submitEval() {
+            clearInterval(evalTimer);
+
+            const timeUsed = Math.floor((Date.now() - evalStartTime) / 1000);
+            const minutes = Math.floor(timeUsed / 60);
+            const seconds = timeUsed % 60;
+
+            document.getElementById('evalInProgress').style.display = 'none';
+            document.getElementById('evalResults').style.display = 'block';
+
+            const total = Object.values(evalScores).reduce((a, b) => a + b, 0);
+            document.getElementById('evalFinalScore').textContent = `${total}/20`;
+            document.getElementById('evalTimeTaken').textContent = `Temps utilisé : ${minutes}min ${seconds}s`;
+
+            // Breakdown
+            const breakdown = document.getElementById('evalBreakdown');
+            const questionNames = ['Somme liste', 'Filtrer', 'Tri sélection', 'Classe Point', 'Classe Segment'];
+            const maxPoints = [3, 4, 5, 4, 4];
+
+            breakdown.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                const item = document.createElement('div');
+                item.className = 'eval-breakdown-item';
+                const status = evalScores[i] > 0 ? '✅' : '❌';
+                item.innerHTML = `
+                    <span>${status} ${questionNames[i-1]}</span>
+                    <span>${evalScores[i]}/${maxPoints[i-1]} pts</span>
+                `;
+                breakdown.appendChild(item);
+            }
+        }
+
+        function retryEval() {
+            document.getElementById('evalResults').style.display = 'none';
+            document.getElementById('evalStartScreen').style.display = 'block';
+        }
+
+        // ============ SANDBOX ============
+        async function runSandbox() {
+            const code = document.getElementById('sandboxCode').value;
+            const output = document.getElementById('sandboxOutput');
+            await runPython(code, output);
+        }
+
+        function clearSandbox() {
+            document.getElementById('sandboxCode').value = '';
+            document.getElementById('sandboxOutput').innerHTML = '<span style="color: var(--text-secondary);">Le résultat apparaîtra ici...</span>';
+        }
+
+        // ============ SYSTÈME D'AIDE (INDICES & SOLUTIONS) ============
+        const attemptCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        const hintShown = { 1: false, 2: false, 3: false, 4: false, 5: false };
+        const solutionUnlocked = { 1: false, 2: false, 3: false, 4: false, 5: false };
+
+        function showHint(num) {
+            const hintBox = document.getElementById('hint' + num);
+            hintBox.classList.toggle('visible');
+            hintShown[num] = true;
+        }
+
+        function showSolution(num) {
+            const solutionBox = document.getElementById('solution' + num);
+            const btn = document.getElementById('solutionBtn' + num);
+
+            // Débloque après 2 essais OU si l'indice a été vu
+            if (attemptCounts[num] >= 2 || hintShown[num]) {
+                solutionBox.classList.toggle('visible');
+                btn.classList.add('unlocked');
+                solutionUnlocked[num] = true;
+            } else {
+                alert('💡 Essaie encore ! La solution se débloque après 2 essais ou en regardant l\'indice.');
+            }
+        }
+
+        function incrementAttempts(num) {
+            attemptCounts[num]++;
+            const attemptsEl = document.getElementById('attempts' + num);
+            if (attemptsEl) {
+                attemptsEl.textContent = attemptCounts[num] + ' essai(s)';
+            }
+
+            // Débloque le bouton solution après 2 essais
+            if (attemptCounts[num] >= 2) {
+                const btn = document.getElementById('solutionBtn' + num);
+                if (btn && !solutionUnlocked[num]) {
+                    btn.classList.add('unlocked');
+                    btn.textContent = '🔓 Voir la solution';
+                }
+            }
+        }
+
+        // Templates
+        const templates = {
+            list: `# Manipulation de listes
+fruits = ["pomme", "banane", "orange"]
+
+# Ajouter un élément
+fruits.append("kiwi")
+
+# Parcourir
+for fruit in fruits:
+    print(fruit)
+
+# Longueur
+print("Total:", len(fruits))`,
+
+            loop: `# Boucle FOR avec range
+for i in range(5):
+    print(f"Itération {i}")
+
+print("---")
+
+# Boucle FOR sur une liste
+nombres = [10, 20, 30, 40, 50]
+for nombre in nombres:
+    print(nombre * 2)`,
+
+            function: `# Fonction avec paramètres et return
+def calculer_moyenne(tableau):
+    """
+    Calcule la moyenne des éléments
+    tableau : liste de nombres
+    Retourne : float
+    """
+    somme = 0
+    for element in tableau:
+        somme = somme + element
+
+    moyenne = somme / len(tableau)
+    return moyenne  # Return à la FIN !
+
+# Test
+notes = [12, 15, 8, 17, 14]
+resultat = calculer_moyenne(notes)
+print(f"Moyenne : {resultat}")`,
+
+            filter: `# Fonction de filtrage (projet domotique)
+donnees = [
+    [15, 3, 2026, "salon", 21.5, "temperature"],
+    [15, 3, 2026, "cuisine", 19.0, "temperature"],
+    [15, 3, 2026, "salon", 65, "humidite"],
+    [15, 3, 2026, "salon", 22.0, "temperature"],
+]
+
+def filtrer_par_capteur(tableau, id_capteur):
+    """Retourne les données d'un capteur"""
+    resultat = []
+    for ligne in tableau:
+        if ligne[3] == id_capteur:
+            resultat.append(ligne)
+    return resultat
+
+# Filtrer les données du salon
+salon = filtrer_par_capteur(donnees, "salon")
+for ligne in salon:
+    print(ligne)`,
+
+            sort: `# Tri par sélection (INTERDIT d'utiliser sort!)
+def tri_selection(tableau):
+    n = len(tableau)
+    for i in range(n - 1):
+        # Chercher le minimum
+        i_min = i
+        for j in range(i + 1, n):
+            if tableau[j] < tableau[i_min]:
+                i_min = j
+        # Échanger
+        tableau[i], tableau[i_min] = tableau[i_min], tableau[i]
+
+# Test
+nombres = [64, 25, 12, 22, 11]
+print("Avant:", nombres)
+tri_selection(nombres)
+print("Après:", nombres)`,
+
+            class: `# Classes POO - Point, Segment, Polygone
+import math
+
+class Point:
+    def __init__(self, x, y):
+        self._x = x  # Attribut privé
+        self._y = y
+
+    def get_x(self):
+        return self._x
+
+    def get_y(self):
+        return self._y
+
+    def set_x(self, val):
+        self._x = val
+
+class Segment:
+    def __init__(self, p1, p2):
+        self._p1 = p1
+        self._p2 = p2
+
+    def longueur(self):
+        dx = self._p2.get_x() - self._p1.get_x()
+        dy = self._p2.get_y() - self._p1.get_y()
+        return math.sqrt(dx**2 + dy**2)
+
+    def centre(self):
+        cx = (self._p1.get_x() + self._p2.get_x()) / 2
+        cy = (self._p1.get_y() + self._p2.get_y()) / 2
+        return Point(cx, cy)
+
+# Test
+p1 = Point(0, 0)
+p2 = Point(3, 4)
+seg = Segment(p1, p2)
+print(f"Longueur: {seg.longueur()}")  # 5.0
+c = seg.centre()
+print(f"Centre: ({c.get_x()}, {c.get_y()})")`
+        };
+
+        function loadTemplate(name) {
+            document.getElementById('sandboxCode').value = templates[name];
+            document.getElementById('sandboxOutput').innerHTML = '<span style="color: var(--text-secondary);">Clique sur Exécuter pour tester...</span>';
+        }
+
+        // Keyboard shortcut for sandbox
+        document.getElementById('sandboxCode').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                runSandbox();
+            }
+            // Tab support
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + '    ' + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+            }
+        });
+
+        // ============ EXERCISES ============
+        const exerciseTests = {
+            1: {
+                test: `
+result1 = somme_liste([1, 2, 3, 4, 5])
+result2 = somme_liste([10, 20, 30])
+print(result1 == 15 and result2 == 60)
+`,
+                expected: 'True'
+            },
+            2: {
+                test: `
+result1 = filtrer_superieur([1, 5, 3, 8, 2, 9], 4)
+result2 = filtrer_superieur([10, 20, 30], 25)
+print(result1 == [5, 8, 9] and result2 == [30])
+`,
+                expected: 'True'
+            },
+            3: {
+                test: `
+test = [64, 25, 12, 22, 11]
+tri_selection(test)
+print(test == [11, 12, 22, 25, 64])
+`,
+                expected: 'True'
+            },
+            4: {
+                test: `
+p = Point(3, 4)
+print(p.get_x() == 3 and p.get_y() == 4)
+`,
+                expected: 'True'
+            },
+            5: {
+                test: `
+s = Segment(Point(0, 0), Point(3, 4))
+print(s.longueur() == 5.0)
+`,
+                expected: 'True'
+            }
+        };
+
+        async function runExercise(num) {
+            const code = document.getElementById(`exercise${num}Code`).value;
+            const output = document.getElementById(`exercise${num}Output`);
+            const result = document.getElementById(`exercise${num}Result`);
+
+            // Incrémenter le compteur d'essais
+            incrementAttempts(num);
+
+            // Run user code first
+            await runPython(code, output);
+
+            // Then run test
+            const fullCode = code + '\n' + exerciseTests[num].test;
+
+            try {
+                pyodide.runPython(`
+import sys
+from io import StringIO
+sys.stdout = StringIO()
+`);
+                pyodide.runPython(fullCode);
+                let testOutput = pyodide.runPython('sys.stdout.getvalue()').trim();
+                pyodide.runPython('sys.stdout = sys.__stdout__');
+
+                if (testOutput === exerciseTests[num].expected) {
+                    result.className = 'exercise-result show success';
+                    result.innerHTML = '✅ <strong>Bravo !</strong> Ton code fonctionne parfaitement !';
+
+                    // Update status
+                    const card = document.querySelector(`[data-exercise="${num}"]`);
+                    card.querySelector('.exercise-status').textContent = 'Réussi ✓';
+                    card.querySelector('.exercise-status').className = 'exercise-status completed';
+
+                    // Show celebration
+                    showCelebration(`Exercice ${num} réussi !`);
+
+                    updateProgress();
+                } else {
+                    result.className = 'exercise-result show error';
+                    result.innerHTML = '❌ <strong>Pas tout à fait...</strong> Vérifie ta logique et réessaie.';
+                }
+            } catch (error) {
+                result.className = 'exercise-result show error';
+                result.innerHTML = `❌ <strong>Erreur :</strong> ${error.message}`;
+            }
+        }
+
+        // ============ LESSONS ============
+        const lessons = {
+            1: {
+                title: "Variables & Types",
+                icon: "📦",
+                steps: [
+                    {
+                        title: "Les variables en Python",
+                        explanation: `Une <strong>variable</strong> est comme une boîte qui stocke une valeur. En Python, pas besoin de déclarer le type !`,
+                        code: `# Créer des variables
+nom = "Alice"      # Texte (str)
+age = 20           # Entier (int)
+taille = 1.75      # Décimal (float)
+actif = True       # Booléen (bool)
+
+# Afficher
+print(nom)
+print(age)
+print(type(age))   # Affiche le type`,
+                        task: "Crée une variable `note` avec la valeur 15, puis affiche-la.",
+                        hint: "Utilise `note = 15` puis `print(note)`",
+                        validation: (output) => output.includes('15')
+                    },
+                    {
+                        title: "Les types de données",
+                        explanation: `Python a 4 types de base :<br>
+• <code>int</code> : nombres entiers (1, 42, -5)<br>
+• <code>float</code> : nombres décimaux (3.14, -0.5)<br>
+• <code>str</code> : texte ("hello")<br>
+• <code>bool</code> : True ou False`,
+                        code: `# Vérifier le type avec type()
+a = 42
+b = 3.14
+c = "Python"
+d = True
+
+print(type(a))  # <class 'int'>
+print(type(b))  # <class 'float'>
+print(type(c))  # <class 'str'>
+print(type(d))  # <class 'bool'>`,
+                        task: "Crée une variable `temperature` avec 21.5 et affiche son type.",
+                        hint: "temperature = 21.5 puis print(type(temperature))",
+                        validation: (output) => output.includes('float')
+                    },
+                    {
+                        title: "Opérations sur les nombres",
+                        explanation: `Tu peux faire des calculs avec les variables numériques.`,
+                        code: `a = 10
+b = 3
+
+print(a + b)   # Addition : 13
+print(a - b)   # Soustraction : 7
+print(a * b)   # Multiplication : 30
+print(a / b)   # Division : 3.333...
+print(a // b)  # Division entière : 3
+print(a % b)   # Modulo (reste) : 1
+print(a ** b)  # Puissance : 1000`,
+                        task: "Calcule et affiche le carré de 7 (7²).",
+                        hint: "Utilise ** pour la puissance : 7 ** 2",
+                        validation: (output) => output.includes('49')
+                    }
+                ]
+            },
+            2: {
+                title: "Listes (Tableaux)",
+                icon: "📋",
+                steps: [
+                    {
+                        title: "Créer une liste",
+                        explanation: `Une <strong>liste</strong> permet de stocker plusieurs valeurs dans une seule variable. C'est comme un tableau.`,
+                        code: `# Créer une liste
+fruits = ["pomme", "banane", "orange"]
+nombres = [10, 20, 30, 40, 50]
+vide = []  # Liste vide
+
+print(fruits)
+print(nombres)
+print(len(nombres))  # Longueur : 5`,
+                        task: "Crée une liste `notes` avec les valeurs 12, 15, 8, 17 et affiche sa longueur.",
+                        hint: "notes = [12, 15, 8, 17] puis print(len(notes))",
+                        validation: (output) => output.includes('4')
+                    },
+                    {
+                        title: "Accéder aux éléments",
+                        explanation: `Chaque élément a un <strong>indice</strong> (position). Attention : ça commence à 0 !`,
+                        code: `fruits = ["pomme", "banane", "orange", "kiwi"]
+#            0         1         2        3
+
+print(fruits[0])   # Premier : pomme
+print(fruits[2])   # Troisième : orange
+print(fruits[-1])  # Dernier : kiwi`,
+                        task: "Crée une liste avec tes 3 couleurs préférées et affiche la deuxième.",
+                        hint: "couleurs = ['rouge', 'bleu', 'vert'] puis print(couleurs[1])",
+                        validation: (output) => output.trim().length > 0
+                    },
+                    {
+                        title: "Modifier et ajouter",
+                        explanation: `Tu peux modifier les éléments et en ajouter avec <code>append()</code>.`,
+                        code: `fruits = ["pomme", "banane"]
+
+# Modifier un élément
+fruits[0] = "fraise"
+print(fruits)  # ['fraise', 'banane']
+
+# Ajouter à la fin
+fruits.append("kiwi")
+print(fruits)  # ['fraise', 'banane', 'kiwi']
+
+# Ajouter plusieurs éléments
+fruits.append("mangue")
+fruits.append("ananas")
+print(fruits)`,
+                        task: "Crée une liste vide, ajoute 3 nombres avec append(), puis affiche la liste.",
+                        hint: "tab = [] puis tab.append(1), tab.append(2), etc.",
+                        validation: (output) => output.includes('[') && output.includes(']')
+                    },
+                    {
+                        title: "Listes 2D (tableaux)",
+                        explanation: `Pour les projets, on utilise des <strong>listes de listes</strong> : chaque ligne est elle-même une liste.`,
+                        code: `# Tableau de données (comme dans le projet)
+donnees = []
+
+# Chaque ligne est une liste
+donnees.append(["salon", 21.5, "temperature"])
+donnees.append(["cuisine", 19.0, "temperature"])
+donnees.append(["salon", 65, "humidite"])
+
+# Afficher tout
+for ligne in donnees:
+    print(ligne)
+
+# Accéder à un élément précis
+print(donnees[0][1])  # 21.5 (ligne 0, colonne 1)`,
+                        task: "Crée un tableau 2D avec 2 personnes [nom, age] et affiche l'âge de la première.",
+                        hint: "personnes = [['Alice', 20], ['Bob', 25]] puis print(personnes[0][1])",
+                        validation: (output) => /\d+/.test(output)
+                    }
+                ]
+            },
+            3: {
+                title: "Boucles for & while",
+                icon: "🔄",
+                steps: [
+                    {
+                        title: "Boucle for - parcourir une liste",
+                        explanation: `La boucle <code>for</code> permet de parcourir chaque élément d'une liste.`,
+                        code: `fruits = ["pomme", "banane", "orange"]
+
+for fruit in fruits:
+    print(fruit)
+
+# Résultat :
+# pomme
+# banane
+# orange`,
+                        task: "Crée une liste de 3 nombres et affiche chaque nombre multiplié par 2.",
+                        hint: "for n in [5, 10, 15]: print(n * 2)",
+                        validation: (output) => output.split('\n').length >= 3
+                    },
+                    {
+                        title: "Boucle for avec range()",
+                        explanation: `<code>range(n)</code> génère les nombres de 0 à n-1. Utile pour répéter n fois.`,
+                        code: `# Compter de 0 à 4
+for i in range(5):
+    print(i)
+
+# Compter de 2 à 6
+for i in range(2, 7):
+    print(i)
+
+# Parcourir avec indices
+fruits = ["pomme", "banane", "orange"]
+for i in range(len(fruits)):
+    print(f"Indice {i} : {fruits[i]}")`,
+                        task: "Affiche les nombres de 1 à 5 (inclus).",
+                        hint: "for i in range(1, 6): print(i)",
+                        validation: (output) => output.includes('1') && output.includes('5')
+                    },
+                    {
+                        title: "Boucle while",
+                        explanation: `La boucle <code>while</code> répète tant qu'une condition est vraie.`,
+                        code: `compteur = 0
+
+while compteur < 5:
+    print(f"Compteur : {compteur}")
+    compteur = compteur + 1
+
+print("Fini !")`,
+                        task: "Utilise while pour afficher les nombres de 10 à 1 (compte à rebours).",
+                        hint: "n = 10, while n >= 1: print(n), n = n - 1",
+                        validation: (output) => output.includes('10') && output.includes('1')
+                    },
+                    {
+                        title: "Calculer une somme",
+                        explanation: `Pattern classique : initialiser un accumulateur puis l'incrémenter dans la boucle.`,
+                        code: `nombres = [10, 20, 30, 40, 50]
+
+# Calculer la somme
+somme = 0
+for n in nombres:
+    somme = somme + n
+
+print(f"Somme : {somme}")  # 150
+
+# Calculer la moyenne
+moyenne = somme / len(nombres)
+print(f"Moyenne : {moyenne}")  # 30.0`,
+                        task: "Calcule et affiche la somme de [5, 10, 15, 20].",
+                        hint: "somme = 0, for n in [...]: somme = somme + n",
+                        validation: (output) => output.includes('50')
+                    }
+                ]
+            },
+            4: {
+                title: "Conditions if/else",
+                icon: "⚡",
+                steps: [
+                    {
+                        title: "Le if simple",
+                        explanation: `<code>if</code> exécute du code seulement si la condition est vraie.`,
+                        code: `age = 20
+
+if age >= 18:
+    print("Tu es majeur !")
+
+note = 15
+if note >= 10:
+    print("Tu as la moyenne")`,
+                        task: "Crée une variable `score` à 85 et affiche 'Gagné !' si score > 50.",
+                        hint: "if score > 50: print('Gagné !')",
+                        validation: (output) => output.includes('Gagné')
+                    },
+                    {
+                        title: "if / else",
+                        explanation: `<code>else</code> s'exécute quand la condition du if est fausse.`,
+                        code: `temperature = 25
+
+if temperature > 30:
+    print("Il fait chaud !")
+else:
+    print("Température agréable")`,
+                        task: "Si une note est >= 10, affiche 'Réussi', sinon affiche 'Échec'. Teste avec note = 8.",
+                        hint: "if note >= 10: ... else: ...",
+                        validation: (output) => output.includes('chec') || output.includes('Echec')
+                    },
+                    {
+                        title: "if / elif / else",
+                        explanation: `<code>elif</code> permet de tester plusieurs conditions.`,
+                        code: `note = 15
+
+if note >= 16:
+    mention = "Très bien"
+elif note >= 14:
+    mention = "Bien"
+elif note >= 12:
+    mention = "Assez bien"
+elif note >= 10:
+    mention = "Passable"
+else:
+    mention = "Insuffisant"
+
+print(mention)  # Bien`,
+                        task: "Teste ce code avec note = 17, puis note = 9.",
+                        hint: "Change la valeur de note et observe le résultat",
+                        validation: (output) => output.length > 0
+                    },
+                    {
+                        title: "Opérateurs de comparaison",
+                        explanation: `Les opérateurs pour comparer :<br>
+<code>==</code> égal, <code>!=</code> différent<br>
+<code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code> comparaisons<br>
+<code>and</code> <code>or</code> <code>not</code> logique`,
+                        code: `age = 20
+permis = True
+
+# Plusieurs conditions avec and/or
+if age >= 18 and permis:
+    print("Tu peux conduire")
+
+# Vérifier si dans une liste
+fruits = ["pomme", "banane"]
+if "pomme" in fruits:
+    print("Il y a des pommes !")
+
+# not inverse la condition
+if not permis:
+    print("Pas de permis")`,
+                        task: "Vérifie si un nombre est entre 10 et 20 (inclus).",
+                        hint: "if n >= 10 and n <= 20:",
+                        validation: (output) => output.length > 0
+                    }
+                ]
+            },
+            5: {
+                title: "Fonctions",
+                icon: "🔧",
+                steps: [
+                    {
+                        title: "Créer une fonction simple",
+                        explanation: `Une fonction est un bloc de code réutilisable. On la définit avec <code>def</code>.`,
+                        code: `def dire_bonjour():
+    print("Bonjour !")
+    print("Comment vas-tu ?")
+
+# Appeler la fonction
+dire_bonjour()
+dire_bonjour()  # On peut l'appeler plusieurs fois`,
+                        task: "Crée une fonction `saluer` qui affiche 'Salut !' et appelle-la.",
+                        hint: "def saluer(): print('Salut !') puis saluer()",
+                        validation: (output) => output.includes('Salut')
+                    },
+                    {
+                        title: "Fonction avec paramètres",
+                        explanation: `Les paramètres permettent de passer des valeurs à la fonction.`,
+                        code: `def saluer(nom):
+    print(f"Bonjour {nom} !")
+
+saluer("Alice")   # Bonjour Alice !
+saluer("Bob")     # Bonjour Bob !
+
+# Plusieurs paramètres
+def presenter(nom, age):
+    print(f"{nom} a {age} ans")
+
+presenter("Alice", 20)`,
+                        task: "Crée une fonction `doubler(n)` qui affiche n * 2. Teste avec 7.",
+                        hint: "def doubler(n): print(n * 2)",
+                        validation: (output) => output.includes('14')
+                    },
+                    {
+                        title: "Fonction avec return",
+                        explanation: `<code>return</code> permet de renvoyer un résultat. <strong>⚠️ Le return doit être à la FIN !</strong>`,
+                        code: `def additionner(a, b):
+    resultat = a + b
+    return resultat  # À LA FIN !
+
+# Récupérer le résultat
+somme = additionner(5, 3)
+print(somme)  # 8
+
+# Ou directement
+print(additionner(10, 20))  # 30`,
+                        task: "Crée une fonction `carre(n)` qui RETOURNE n². Teste avec 5.",
+                        hint: "def carre(n): return n ** 2",
+                        validation: (output) => output.includes('25')
+                    },
+                    {
+                        title: "⚠️ Règles du prof",
+                        explanation: `<strong style="color: var(--error);">IMPORTANT pour le contrôle :</strong><br>
+1. Pas de <code>print</code> dans les fonctions de calcul<br>
+2. Le <code>return</code> doit être À LA FIN<br>
+3. Commenter les paramètres et le retour`,
+                        code: `# ❌ MAUVAIS - return dans une boucle
+def chercher_mauvais(tab, val):
+    for elem in tab:
+        if elem == val:
+            return True  # ❌ Return dans boucle !
+    return False
+
+# ✅ BON - return à la fin
+def chercher_bon(tab, val):
+    """
+    Cherche une valeur dans un tableau
+    tab : liste
+    val : valeur à chercher
+    Retourne : bool
+    """
+    trouve = False
+    for elem in tab:
+        if elem == val:
+            trouve = True
+    return trouve  # ✅ À la fin !
+
+print(chercher_bon([1, 2, 3], 2))`,
+                        task: "Écris une fonction `maximum(a, b)` qui retourne le plus grand (avec return à la fin).",
+                        hint: "if a > b: resultat = a else: resultat = b return resultat",
+                        validation: (output) => true
+                    }
+                ]
+            },
+            6: {
+                title: "Tri par sélection",
+                icon: "🔀",
+                steps: [
+                    {
+                        title: "Principe du tri par sélection",
+                        explanation: `L'algorithme est simple :<br>
+1. Chercher le minimum dans la partie non triée<br>
+2. L'échanger avec le premier élément non trié<br>
+3. Recommencer avec le reste<br><br>
+<strong style="color: var(--error);">⚠️ INTERDIT d'utiliser sort() !</strong>`,
+                        code: `# Visualisation du principe
+tab = [64, 25, 12, 22, 11]
+
+# Étape 1 : minimum = 11 (indice 4)
+# On échange tab[0] et tab[4]
+# → [11, 25, 12, 22, 64]
+
+# Étape 2 : minimum dans [25, 12, 22, 64] = 12 (indice 2)
+# On échange tab[1] et tab[2]
+# → [11, 12, 25, 22, 64]
+
+# Et ainsi de suite...
+print("Principe compris ? Passons à l'implémentation !")`,
+                        task: "Exécute ce code pour comprendre le principe.",
+                        hint: "Clique sur Exécuter",
+                        validation: () => true
+                    },
+                    {
+                        title: "Trouver le minimum",
+                        explanation: `D'abord, apprenons à trouver l'indice du minimum dans une liste.`,
+                        code: `def trouver_indice_min(tab, debut):
+    """Trouve l'indice du minimum à partir de 'debut'"""
+    i_min = debut
+
+    for j in range(debut + 1, len(tab)):
+        if tab[j] < tab[i_min]:
+            i_min = j
+
+    return i_min
+
+# Test
+nombres = [64, 25, 12, 22, 11]
+i = trouver_indice_min(nombres, 0)
+print(f"Indice du min : {i}")  # 4
+print(f"Valeur : {nombres[i]}")  # 11`,
+                        task: "Teste cette fonction avec [30, 10, 50, 20] pour trouver l'indice du minimum.",
+                        hint: "Modifie la liste et observe le résultat",
+                        validation: (output) => output.includes('1')
+                    },
+                    {
+                        title: "Échanger deux éléments",
+                        explanation: `En Python, on peut échanger deux valeurs en une ligne !`,
+                        code: `tab = [64, 25, 12]
+
+print("Avant :", tab)
+
+# Échanger tab[0] et tab[2]
+tab[0], tab[2] = tab[2], tab[0]
+
+print("Après :", tab)  # [12, 25, 64]`,
+                        task: "Crée une liste [1, 2, 3] et échange le premier et le dernier élément.",
+                        hint: "tab[0], tab[2] = tab[2], tab[0]",
+                        validation: (output) => output.includes('3') && output.includes('1')
+                    },
+                    {
+                        title: "Tri par sélection complet",
+                        explanation: `Maintenant, assemblons tout !`,
+                        code: `def tri_selection(tableau):
+    """
+    Trie le tableau par ordre croissant
+    Algorithme : tri par sélection
+    """
+    n = len(tableau)
+
+    for i in range(n - 1):
+        # Chercher l'indice du minimum dans [i, n-1]
+        i_min = i
+        for j in range(i + 1, n):
+            if tableau[j] < tableau[i_min]:
+                i_min = j
+
+        # Échanger
+        tableau[i], tableau[i_min] = tableau[i_min], tableau[i]
+
+# Test
+nombres = [64, 25, 12, 22, 11]
+print("Avant :", nombres)
+tri_selection(nombres)
+print("Après :", nombres)`,
+                        task: "Teste avec [5, 1, 4, 2, 8] et vérifie que le tri fonctionne.",
+                        hint: "Remplace la liste de test et exécute",
+                        validation: (output) => output.includes('[1, 2, 4, 5, 8]')
+                    }
+                ]
+            },
+            7: {
+                title: "Filtrage de données",
+                icon: "🎯",
+                steps: [
+                    {
+                        title: "Structure des données (projet)",
+                        explanation: `Dans le projet domotique, on stocke les données dans un tableau 2D.<br>
+Chaque ligne = une mesure d'un capteur.`,
+                        code: `# Structure : [jour, mois, annee, capteur, valeur, type]
+donnees = []
+
+donnees.append([15, 3, 2026, "salon", 21.5, "temperature"])
+donnees.append([15, 3, 2026, "cuisine", 19.0, "temperature"])
+donnees.append([15, 3, 2026, "salon", 65, "humidite"])
+donnees.append([16, 3, 2026, "salon", 22.0, "temperature"])
+
+# Afficher toutes les données
+for ligne in donnees:
+    print(ligne)`,
+                        task: "Exécute ce code et observe la structure.",
+                        hint: "Clique sur Exécuter",
+                        validation: () => true
+                    },
+                    {
+                        title: "Filtrer par capteur",
+                        explanation: `Le filtrage crée un <strong>nouveau tableau</strong> avec seulement les lignes qui correspondent.`,
+                        code: `donnees = [
+    [15, 3, 2026, "salon", 21.5, "temperature"],
+    [15, 3, 2026, "cuisine", 19.0, "temperature"],
+    [15, 3, 2026, "salon", 65, "humidite"],
+    [16, 3, 2026, "salon", 22.0, "temperature"],
+]
+
+def filtrer_par_capteur(tableau, id_capteur):
+    """
+    Retourne les données d'un capteur spécifique
+    tableau : liste de données
+    id_capteur : nom du capteur (str)
+    Retourne : nouveau tableau filtré
+    """
+    resultat = []
+
+    for ligne in tableau:
+        if ligne[3] == id_capteur:  # indice 3 = capteur
+            resultat.append(ligne)
+
+    return resultat
+
+# Test
+salon = filtrer_par_capteur(donnees, "salon")
+for ligne in salon:
+    print(ligne)`,
+                        task: "Filtre les données de la 'cuisine' et affiche le résultat.",
+                        hint: "cuisine = filtrer_par_capteur(donnees, 'cuisine')",
+                        validation: (output) => output.includes('cuisine')
+                    },
+                    {
+                        title: "Filtrer par type",
+                        explanation: `Même pattern, on change juste l'indice de la colonne.`,
+                        code: `donnees = [
+    [15, 3, 2026, "salon", 21.5, "temperature"],
+    [15, 3, 2026, "cuisine", 19.0, "temperature"],
+    [15, 3, 2026, "salon", 65, "humidite"],
+    [16, 3, 2026, "salon", 22.0, "temperature"],
+]
+
+def filtrer_par_type(tableau, type_donnee):
+    resultat = []
+    for ligne in tableau:
+        if ligne[5] == type_donnee:  # indice 5 = type
+            resultat.append(ligne)
+    return resultat
+
+# Filtrer les températures
+temperatures = filtrer_par_type(donnees, "temperature")
+print("Températures :")
+for ligne in temperatures:
+    print(ligne)`,
+                        task: "Filtre les données de type 'humidite'.",
+                        hint: "humidite = filtrer_par_type(donnees, 'humidite')",
+                        validation: (output) => output.includes('humidite')
+                    },
+                    {
+                        title: "Chaîner les filtres",
+                        explanation: `Le super pouvoir des filtres : on peut les <strong>emboîter</strong> !`,
+                        code: `donnees = [
+    [15, 3, 2026, "salon", 21.5, "temperature"],
+    [15, 3, 2026, "cuisine", 19.0, "temperature"],
+    [15, 3, 2026, "salon", 65, "humidite"],
+    [16, 3, 2026, "salon", 22.0, "temperature"],
+]
+
+def filtrer_par_capteur(tableau, id_capteur):
+    resultat = []
+    for ligne in tableau:
+        if ligne[3] == id_capteur:
+            resultat.append(ligne)
+    return resultat
+
+def filtrer_par_type(tableau, type_donnee):
+    resultat = []
+    for ligne in tableau:
+        if ligne[5] == type_donnee:
+            resultat.append(ligne)
+    return resultat
+
+# CHAÎNER : températures du salon
+salon = filtrer_par_capteur(donnees, "salon")
+temperatures_salon = filtrer_par_type(salon, "temperature")
+
+print("Températures du salon :")
+for ligne in temperatures_salon:
+    print(ligne)`,
+                        task: "Affiche le nombre de températures du salon.",
+                        hint: "print(len(temperatures_salon))",
+                        validation: (output) => output.includes('2')
+                    }
+                ]
+            },
+            8: {
+                title: "Classes & POO",
+                icon: "🏗️",
+                steps: [
+                    {
+                        title: "Qu'est-ce qu'une classe ?",
+                        explanation: `Une <strong>classe</strong> est un modèle pour créer des objets.<br>
+• <strong>Attributs</strong> = données de l'objet<br>
+• <strong>Méthodes</strong> = fonctions de l'objet`,
+                        code: `# Une classe simple
+class Voiture:
+    def __init__(self, marque, couleur):
+        self.marque = marque
+        self.couleur = couleur
+
+    def klaxonner(self):
+        print("Pouet pouet !")
+
+# Créer un objet (une instance)
+ma_voiture = Voiture("Peugeot", "rouge")
+print(ma_voiture.marque)   # Peugeot
+print(ma_voiture.couleur)  # rouge
+ma_voiture.klaxonner()     # Pouet pouet !`,
+                        task: "Crée une voiture bleue de marque 'Renault' et affiche sa couleur.",
+                        hint: "v = Voiture('Renault', 'bleue') puis print(v.couleur)",
+                        validation: (output) => output.includes('bleue') || output.includes('bleu')
+                    },
+                    {
+                        title: "Attributs privés & Getters/Setters",
+                        explanation: `En POO "propre", les attributs sont <strong>privés</strong> (avec <code>_</code>).<br>
+On utilise des <strong>getters</strong> pour lire et des <strong>setters</strong> pour modifier.`,
+                        code: `class Point:
+    def __init__(self, x, y):
+        # Attributs PRIVÉS (underscore)
+        self._x = x
+        self._y = y
+
+    # GETTERS (pour lire)
+    def get_x(self):
+        return self._x
+
+    def get_y(self):
+        return self._y
+
+    # SETTERS (pour modifier)
+    def set_x(self, val):
+        self._x = val
+
+    def set_y(self, val):
+        self._y = val
+
+# Utilisation
+p = Point(3, 4)
+print(p.get_x())  # 3
+p.set_x(10)
+print(p.get_x())  # 10`,
+                        task: "Crée un Point(5, 8), modifie y à 12 avec set_y(), puis affiche get_y().",
+                        hint: "p = Point(5, 8), p.set_y(12), print(p.get_y())",
+                        validation: (output) => output.includes('12')
+                    },
+                    {
+                        title: "Classe Segment",
+                        explanation: `Un Segment est défini par 2 Points. On peut calculer sa longueur.`,
+                        code: `import math
+
+class Point:
+    def __init__(self, x, y):
+        self._x = x
+        self._y = y
+    def get_x(self):
+        return self._x
+    def get_y(self):
+        return self._y
+
+class Segment:
+    def __init__(self, p1, p2):
+        self._p1 = p1
+        self._p2 = p2
+
+    def longueur(self):
+        # Distance = √((x2-x1)² + (y2-y1)²)
+        dx = self._p2.get_x() - self._p1.get_x()
+        dy = self._p2.get_y() - self._p1.get_y()
+        return math.sqrt(dx**2 + dy**2)
+
+    def centre(self):
+        cx = (self._p1.get_x() + self._p2.get_x()) / 2
+        cy = (self._p1.get_y() + self._p2.get_y()) / 2
+        return Point(cx, cy)
+
+# Test (triangle 3-4-5)
+s = Segment(Point(0, 0), Point(3, 4))
+print(f"Longueur : {s.longueur()}")  # 5.0`,
+                        task: "Crée un segment de (0,0) à (6,8) et affiche sa longueur (devrait être 10.0).",
+                        hint: "s = Segment(Point(0, 0), Point(6, 8))",
+                        validation: (output) => output.includes('10')
+                    },
+                    {
+                        title: "Classe Polygone",
+                        explanation: `Un Polygone est une liste de Points. On peut calculer son périmètre.`,
+                        code: `import math
+
+class Point:
+    def __init__(self, x, y):
+        self._x = x
+        self._y = y
+    def get_x(self):
+        return self._x
+    def get_y(self):
+        return self._y
+
+class Segment:
+    def __init__(self, p1, p2):
+        self._p1 = p1
+        self._p2 = p2
+    def longueur(self):
+        dx = self._p2.get_x() - self._p1.get_x()
+        dy = self._p2.get_y() - self._p1.get_y()
+        return math.sqrt(dx**2 + dy**2)
+
+class Polygone:
+    def __init__(self):
+        self._points = []  # Liste vide
+
+    def ajouterPoint(self, pt):
+        self._points.append(pt)
+
+    def perimetre(self):
+        total = 0
+        n = len(self._points)
+        for i in range(n):
+            p1 = self._points[i]
+            p2 = self._points[(i + 1) % n]  # % pour boucler
+            seg = Segment(p1, p2)
+            total = total + seg.longueur()
+        return total
+
+# Test : carré de côté 4
+carre = Polygone()
+carre.ajouterPoint(Point(0, 0))
+carre.ajouterPoint(Point(4, 0))
+carre.ajouterPoint(Point(4, 4))
+carre.ajouterPoint(Point(0, 4))
+print(f"Périmètre : {carre.perimetre()}")  # 16.0`,
+                        task: "Crée un triangle avec les points (0,0), (3,0), (0,4) et calcule son périmètre.",
+                        hint: "3 + 4 + 5 = 12.0",
+                        validation: (output) => output.includes('12')
+                    }
+                ]
+            }
+        };
+
+        let currentLesson = null;
+        let currentStep = 0;
+
+        function startLesson(lessonId) {
+            currentLesson = lessonId;
+            currentStep = 0;
+            document.getElementById('lessonSelect').style.display = 'none';
+            renderLessonStep();
+        }
+
+        function renderLessonStep() {
+            const lesson = lessons[currentLesson];
+            const step = lesson.steps[currentStep];
+            const totalSteps = lesson.steps.length;
+
+            // Reset compteurs pour la nouvelle étape
+            lessonAttemptCount = 0;
+            lessonHintShown = false;
+            lessonExampleUnlocked = false;
+
+            let progressHTML = '';
+            for (let i = 0; i < totalSteps; i++) {
+                const stepClass = i < currentStep ? 'completed' : (i === currentStep ? 'current' : '');
+                progressHTML += `<div class="lesson-step ${stepClass}">${i + 1}</div>`;
+                if (i < totalSteps - 1) {
+                    const lineClass = i < currentStep ? 'completed' : '';
+                    progressHTML += `<div class="lesson-line ${lineClass}"></div>`;
+                }
+            }
+
+            const html = `
+                <div class="lesson-card fade-in">
+                    <div class="lesson-progress">
+                        ${progressHTML}
+                    </div>
+
+                    <h1 class="lesson-title">${lesson.icon} ${lesson.title}</h1>
+                    <p class="lesson-subtitle">Étape ${currentStep + 1}/${totalSteps} : ${step.title}</p>
+
+                    <div class="explanation">
+                        <h4>💡 Explication</h4>
+                        <p>${step.explanation}</p>
+                    </div>
+
+                    <div class="task-box" style="margin-bottom: 1.5rem;">
+                        <div class="task-header">
+                            <div class="task-icon">🎯</div>
+                            <span class="task-title">À toi de jouer !</span>
+                        </div>
+                        <p class="task-description">${step.task}</p>
+                    </div>
+
+                    <div class="code-playground">
+                        <div class="playground-header">
+                            <div class="playground-dots">
+                                <div class="playground-dot red"></div>
+                                <div class="playground-dot yellow"></div>
+                                <div class="playground-dot green"></div>
+                            </div>
+                            <div class="playground-actions">
+                                <span class="attempt-counter" id="lessonAttempts">0 essai(s)</span>
+                                <button class="btn-run" onclick="runLessonCode()">▶ Exécuter</button>
+                            </div>
+                        </div>
+                        <div class="code-editor">
+                            <textarea class="code-textarea" id="lessonCode" placeholder="Écris ton code ici..."># Écris ton code ici
+</textarea>
+                        </div>
+                        <div class="output-container">
+                            <div class="output-header">📤 Sortie</div>
+                            <div class="output-content" id="lessonOutput"></div>
+                        </div>
+                    </div>
+
+                    <div class="help-buttons" style="margin-top: 1rem;">
+                        <button class="btn-hint" onclick="showLessonHint()">💡 Indice</button>
+                        <button class="btn-solution" id="lessonExampleBtn" onclick="showLessonExample()">📝 Voir l'exemple</button>
+                    </div>
+
+                    <div class="hint-box" id="lessonHintBox">
+                        <h4>💡 Indice</h4>
+                        <p>${step.hint}</p>
+                    </div>
+
+                    <div class="solution-box" id="lessonExampleBox">
+                        <h4>📝 Exemple de code</h4>
+                        <pre>${step.code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                    </div>
+
+                    <div class="lesson-nav">
+                        <button class="btn-nav" onclick="prevStep()" ${currentStep === 0 ? 'disabled' : ''}>
+                            ← Précédent
+                        </button>
+                        <button class="btn-nav" onclick="backToLessons()">
+                            📚 Menu
+                        </button>
+                        <button class="btn-nav primary" onclick="nextStep()">
+                            ${currentStep === totalSteps - 1 ? 'Terminer ✓' : 'Suivant →'}
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('lessonContent').innerHTML = html;
+            document.getElementById('lessonContent').style.display = 'block';
+
+            // Tab support for lesson code
+            document.getElementById('lessonCode').addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    runLessonCode();
+                }
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = this.selectionStart;
+                    const end = this.selectionEnd;
+                    this.value = this.value.substring(0, start) + '    ' + this.value.substring(end);
+                    this.selectionStart = this.selectionEnd = start + 4;
+                }
+            });
+        }
+
+        async function runLessonCode() {
+            const code = document.getElementById('lessonCode').value;
+            const output = document.getElementById('lessonOutput');
+
+            // Incrémenter le compteur d'essais
+            incrementLessonAttempts();
+
+            const result = await runPython(code, output);
+
+            // Check validation
+            const step = lessons[currentLesson].steps[currentStep];
+            if (result && result.success && step.validation(result.output)) {
+                // Success feedback
+                output.innerHTML += '\n\n✅ Bien joué !';
+            }
+        }
+
+        function resetLessonCode() {
+            document.getElementById('lessonCode').value = '# Écris ton code ici\n';
+            document.getElementById('lessonOutput').textContent = '';
+            document.getElementById('lessonOutput').className = 'output-content';
+        }
+
+        // Compteur d'essais pour les leçons
+        let lessonAttemptCount = 0;
+        let lessonHintShown = false;
+        let lessonExampleUnlocked = false;
+
+        function showLessonHint() {
+            const hintBox = document.getElementById('lessonHintBox');
+            hintBox.classList.toggle('visible');
+            lessonHintShown = true;
+        }
+
+        function showLessonExample() {
+            const exampleBox = document.getElementById('lessonExampleBox');
+            const btn = document.getElementById('lessonExampleBtn');
+
+            // Débloque après 2 essais OU si l'indice a été vu
+            if (lessonAttemptCount >= 2 || lessonHintShown) {
+                exampleBox.classList.toggle('visible');
+                btn.classList.add('unlocked');
+                lessonExampleUnlocked = true;
+            } else {
+                alert('💡 Essaie d\'abord ! L\'exemple se débloque après 2 essais ou en regardant l\'indice.');
+            }
+        }
+
+        function incrementLessonAttempts() {
+            lessonAttemptCount++;
+            const attemptsEl = document.getElementById('lessonAttempts');
+            if (attemptsEl) {
+                attemptsEl.textContent = lessonAttemptCount + ' essai(s)';
+            }
+
+            // Débloque le bouton exemple après 2 essais
+            if (lessonAttemptCount >= 2) {
+                const btn = document.getElementById('lessonExampleBtn');
+                if (btn && !lessonExampleUnlocked) {
+                    btn.classList.add('unlocked');
+                }
+            }
+        }
+
+        function nextStep() {
+            const lesson = lessons[currentLesson];
+            if (currentStep < lesson.steps.length - 1) {
+                currentStep++;
+                renderLessonStep();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                // Lesson completed
+                markLessonComplete(currentLesson);
+                showCelebration(`Leçon "${lesson.title}" terminée !`);
+                backToLessons();
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                renderLessonStep();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function backToLessons() {
+            currentLesson = null;
+            currentStep = 0;
+            document.getElementById('lessonContent').style.display = 'none';
+            document.getElementById('lessonSelect').style.display = 'block';
+        }
+
+        function markLessonComplete(lessonId) {
+            const item = document.querySelector(`[data-lesson="${lessonId}"]`);
+            if (item) {
+                item.classList.add('completed');
+            }
+
+            let completed = JSON.parse(localStorage.getItem('completedLessons') || '[]');
+            if (!completed.includes(lessonId)) {
+                completed.push(lessonId);
+                localStorage.setItem('completedLessons', JSON.stringify(completed));
+            }
+
+            updateProgress();
+        }
+
+        // ============ PROGRESS ============
+        function updateProgress() {
+            const totalLessons = Object.keys(lessons).length;
+            const totalExercises = 5;
+            const completedLessons = JSON.parse(localStorage.getItem('completedLessons') || '[]').length;
+            const completedExercises = document.querySelectorAll('.exercise-status.completed').length;
+
+            const total = totalLessons + totalExercises;
+            const completed = completedLessons + completedExercises;
+            const percent = Math.round((completed / total) * 100);
+
+            document.getElementById('progressPercent').textContent = percent + '%';
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        // ============ CELEBRATION ============
+        function showCelebration(text) {
+            document.getElementById('celebrationText').textContent = text;
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('celebration').classList.add('show');
+        }
+
+        function closeCelebration() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('celebration').classList.remove('show');
+        }
+
+        // ============ INIT ============
+        function loadSavedProgress() {
+            const completed = JSON.parse(localStorage.getItem('completedLessons') || '[]');
+            completed.forEach(id => {
+                const item = document.querySelector(`[data-lesson="${id}"]`);
+                if (item) item.classList.add('completed');
+            });
+            updateProgress();
+        }
+
+        loadSavedProgress();
+    </script>
+</body>
+</html>
